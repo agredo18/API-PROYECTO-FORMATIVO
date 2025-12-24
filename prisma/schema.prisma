@@ -1,0 +1,241 @@
+// Prisma Schema para AFA - SENA
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Modelo de Usuarios
+model afa_usuarios {
+  id_usuario_autonumerico Int    @id @default(autoincrement())
+  persona                 String
+  aplicativo_numerico     Int
+
+  afa_credenciales afa_credenciales[]
+  afa_permisos     afa_permisos[]
+  afa_accesos      afa_accesos[]
+  afa_aplicativo   afa_aplicativos?   @relation(fields: [aplicativo_numerico], references: [id_aplicativo_autonumerico], onDelete: Cascade)
+
+  @@map("Usuarios")
+}
+
+// Modelo de Credenciales (Login)
+model afa_credenciales {
+  id_credencial_autonumerico Int    @id @default(autoincrement())
+  login                      String @unique
+  password                   String
+  rol                        Int
+  usuario                    Int
+
+  afa_usuario afa_usuarios @relation(fields: [usuario], references: [id_usuario_autonumerico], onDelete: Cascade)
+  afa_rol     afa_roles    @relation(fields: [rol], references: [id_rol_autonumerico], onDelete: Cascade)
+
+  @@map("credenciales")
+}
+
+// Modelo de Roles
+model afa_roles {
+  id_rol_autonumerico Int    @id @default(autoincrement())
+  nombre              String @db.VarChar(50)
+  aplicativo_numerico Int
+
+  afa_credenciales afa_credenciales[]
+  afa_aplicativo   afa_aplicativos?   @relation(fields: [aplicativo_numerico], references: [id_aplicativo_autonumerico], onDelete: Cascade)
+
+  @@map("roles")
+}
+
+// Modelo de Accesos
+model afa_accesos {
+  id_acceso_autonumerico Int       @id @default(autoincrement())
+  token                  String    @db.VarChar(200)
+  usuario_autonumerico   Int
+  fecha_ingreso          DateTime  @default(now())
+  fecha_salida           DateTime?
+  estado                 String    @db.VarChar(20)
+
+  afa_usuario afa_usuarios @relation(fields: [usuario_autonumerico], references: [id_usuario_autonumerico], onDelete: Cascade)
+
+  @@map("accesos")
+}
+
+// Modelo de Permisos
+model afa_permisos {
+  id_permiso_autonumerico Int @id @default(autoincrement())
+  usuario                 Int
+  rol                     Int
+  servicio                Int
+
+  afa_usuario  afa_usuarios   @relation(fields: [usuario], references: [id_usuario_autonumerico], onDelete: Cascade)
+  afa_servicio afa_servicios? @relation(fields: [servicio], references: [id_servicio_autonumerico], onDelete: Cascade)
+
+  @@map("permisos")
+}
+
+// Modelo de Aplicativos
+model afa_aplicativos {
+  id_aplicativo_autonumerico Int    @id @default(autoincrement())
+  nombre                     String @db.VarChar(50)
+
+  afa_usuarios afa_usuarios[]
+  afa_roles    afa_roles[]
+
+  @@map("Aplicativos")
+}
+
+// Modelo de Módulos
+model afa_servicios {
+  id_servicio_autonumerico Int            @id @default(autoincrement())
+  nombre                   String         @db.VarChar(50)
+  url                      String         @db.VarChar(100)
+  modulo                   Int
+  afa_permisos             afa_permisos[]
+  afa_modulo               afa_modulos    @relation(fields: [modulo], references: [id_modulo_autonumerico], onDelete: Cascade)
+
+  @@map("Servicios")
+}
+
+model afa_modulos {
+  id_modulo_autonumerico Int    @id @default(autoincrement())
+  aplicativo_numerico    Int
+  modulo                 String @db.VarChar(50)
+
+  afa_servicios afa_servicios[]
+
+  @@map("Modulos")
+}
+
+// Modelo de Personas
+model afa_personas {
+  id_persona_autonumerico Int    @id @default(autoincrement())
+  nombre                  String @db.VarChar(50)
+  telefono                String @db.VarChar(20)
+  direccion               String @db.VarChar(50)
+  correo                  String @db.VarChar(50)
+  genero                  String @db.VarChar(10)
+  municipio               Int
+  cargo                   String @db.VarChar(50)
+  estado                  String @db.VarChar(20)
+
+  afa_matriculas       afa_matriculas[]
+  afa_cursos_liderados afa_cursos[]     @relation("CursoLider")
+  afa_municipio        afa_municipios?  @relation(fields: [municipio], references: [id_municipio_numerico], onDelete: Cascade)
+
+  @@map("personas")
+}
+
+// Modelo de Departamentos
+model afa_departamentos {
+  id_departamento_autonumerico Int    @id @default(autoincrement())
+  nombre                       String @db.VarChar(50)
+
+  afa_municipios afa_municipios[]
+
+  @@map("departamentos")
+}
+
+// Modelo de Municipios
+model afa_municipios {
+  id_municipio_numerico Int    @id @default(autoincrement())
+  nombre                String @db.VarChar(50)
+  departamento_numerico Int
+
+  afa_departamento afa_departamentos @relation(fields: [departamento_numerico], references: [id_departamento_autonumerico], onDelete: Cascade)
+  afa_ambientes    afa_ambientes[]
+  afa_personas     afa_personas[]
+
+  @@map("municipios")
+}
+
+// Modelo de Ambientes
+model afa_ambientes {
+  id_ambiente_autonumerico Int    @id @default(autoincrement())
+  nombre                   String @db.VarChar(50)
+  descripcion              String @db.VarChar(100)
+  sede                     Int
+
+  afa_sede                            afa_sedes       @relation(fields: [sede], references: [id_sede_autonumerico], onDelete: Cascade)
+  afaMunicipios                       afa_municipios? @relation(fields: [afa_municipiosId_municipio_numerico], references: [id_municipio_numerico])
+  afa_municipiosId_municipio_numerico Int?
+
+  @@map("ambientes")
+}
+
+// Modelo de Centro de Formación
+model afa_centro_formacion {
+  id_centro_autonumerico Int    @id @default(autoincrement())
+  nombre                 String @db.VarChar(50)
+
+  afa_sedes afa_sedes[]
+
+  @@map("centro_formacion")
+}
+
+// Modelo de Sedes
+model afa_sedes {
+  id_sede_autonumerico      Int    @id @default(autoincrement())
+  nombre                    String @db.VarChar(50)
+  centro_formacion_numerico Int
+
+  afa_centro    afa_centro_formacion @relation(fields: [centro_formacion_numerico], references: [id_centro_autonumerico], onDelete: Cascade)
+  afa_ambientes afa_ambientes[]
+  afa_areas     afa_areas[]
+
+  @@map("sedes")
+}
+
+// Modelo de Matrículas
+model afa_matriculas {
+  id_matricula_autonumerico Int @id @default(autoincrement())
+  persona                   Int
+  curso                     Int
+
+  afa_persona afa_personas @relation(fields: [persona], references: [id_persona_autonumerico], onDelete: Cascade)
+  afa_curso   afa_cursos   @relation(fields: [curso], references: [id_curso_autonumerico], onDelete: Cascade)
+
+  @@map("matriculas")
+}
+
+// Modelo de Cursos
+model afa_cursos {
+  id_curso_autonumerico Int              @id @default(autoincrement())
+  codigo                String           @db.VarChar(20)
+  fecha_inicio          DateTime
+  fecha_fin             DateTime
+  fecha_tentativa       DateTime
+  area                  Int
+  programa              Int
+  lider                 Int
+  afa_matriculas        afa_matriculas[]
+  afa_area              afa_areas        @relation(fields: [area], references: [id_area_autonumerico], onDelete: Cascade)
+  afa_programa          afa_programas    @relation(fields: [programa], references: [id_programa_autonumerico], onDelete: Cascade)
+  afa_lider             afa_personas     @relation("CursoLider", fields: [lider], references: [id_persona_autonumerico], onDelete: Cascade)
+
+  @@map("cursos")
+}
+
+// Modelo de Áreas
+model afa_areas {
+  id_area_autonumerico Int    @id @default(autoincrement())
+  nombre               String @db.VarChar(50)
+  sede                 Int
+
+  afa_cursos afa_cursos[]
+  afa_sede   afa_sedes    @relation(fields: [sede], references: [id_sede_autonumerico], onDelete: Cascade)
+
+  @@map("areas")
+}
+
+// Modelo de Programas
+model afa_programas {
+  id_programa_autonumerico Int    @id @default(autoincrement())
+  nombre                   String @db.VarChar(50)
+  sigla                    String @db.VarChar(10)
+
+  afa_cursos afa_cursos[]
+
+  @@map("programas")
+}
